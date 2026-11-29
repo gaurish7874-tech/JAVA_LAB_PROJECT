@@ -5,7 +5,7 @@ each solved LeetCode-style problem with its topic, difficulty, confidence and ap
 notes, and CodeRev builds a personalized, explainable revision schedule from difficulty,
 confidence, revision recency, revision frequency and topic-wise weakness.
 
-Built in Core Java for the Java lab project (team GSK, group 3C33).
+Built with a Java backend and a React frontend for the Java lab project (team GSK, group 3C33).
 
 ## Features
 
@@ -26,11 +26,9 @@ Built in Core Java for the Java lab project (team GSK, group 3C33).
 - **Data tools** — CSV export/import and full binary backup/restore via Java
   serialization; activity log written with `java.util.logging`.
 
-## Web version (Java REST backend + React frontend)
+## Web app (Java REST backend + React frontend)
 
-The services, DAO layer and SQLite database are unchanged. A new `coderev.web` package
-exposes them as a REST API, and `frontend/` is a React (Vite) app that talks to it.
-The original JavaFX and console interfaces are still in the repo.
+The services, DAO layer and SQLite database sit behind a REST API (`coderev.web`), and `frontend/` is a React (Vite) app that talks to it. (The earlier JavaFX and console interfaces were removed; they remain in git history before this commit.)
 
 **Why this backend:** the JDK's built-in `com.sun.net.httpserver` serves the API, so no
 web framework or extra dependency is needed and the layers stay easy to explain
@@ -41,7 +39,7 @@ DAOs = persistence). `Json.java` is a small hand-written JSON reader/writer.
 
 ```bash
 cd frontend && npm install && npm run build && cd ..   # once
-./run-web.sh            # or: mvn compile exec:java -Dexec.args="--web"
+./run-web.sh            # or: mvn compile exec:java
 ```
 
 Open http://localhost:8080. The Java server also serves the built React app.
@@ -76,7 +74,7 @@ Validation errors return 400, unknown ids 404, duplicates 409, each as `{"error"
 
 ## Architecture
 
-Layered design with the DAO / Service / UI separation:
+Layered design with the DAO / Service / Web separation:
 
 ```
 coderev
@@ -89,34 +87,19 @@ coderev
 │               ProblemService, RevisionService, AnalyticsService
 ├── io          AppConfig (properties), CsvIO (character streams), BackupService (serialization)
 ├── util        AppLogger (java.util.logging), Validators
-├── console     ConsoleApp (menu-driven front end)
-├── web         WebServer (REST API), Json (small JSON reader/writer)
-└── ui          CodeRevApp, ProblemFormDialog (JavaFX front end)
+└── web         WebServer (REST API), Json (small JSON reader/writer)
+frontend/       React (Vite) app: Dashboard, Problems, Analytics
+
 ```
 
 ## Tech stack
 
-- Java 11+, SQLite via JDBC (`sqlite-jdbc`), JavaFX (OpenJFX 17)
-- Maven (`pom.xml`) or plain `javac` (`build.sh` / `run.sh`)
+- Java 11+, SQLite via JDBC (`sqlite-jdbc`), React 18 + Vite
+- Maven (`pom.xml`) or plain `javac` (`run-web.sh`)
 
 ## Build and run
 
-With Maven:
-
-```bash
-mvn compile
-mvn exec:java            # JavaFX UI
-mvn exec:java -Dexec.args="--console"   # console UI
-```
-
-Without Maven: download `sqlite-jdbc`, `slf4j-api` and the OpenJFX `base`/`graphics`/`controls`
-jars for your OS into `./lib`, then:
-
-```bash
-./build.sh
-./run.sh                 # JavaFX UI
-./run.sh --console       # console UI
-```
+See the run steps above. With Maven: `mvn compile exec:java` starts the API on port 8080 (add `-Dexec.args="--port 9000"` to change it).
 
 Configuration lives in `config/coderev.properties` (database path, log file, and the
 four recommendation weights). Runtime data goes to `data/`, logs to `logs/`,
@@ -130,7 +113,6 @@ exports to `exports/` and backups to `backups/` (all git-ignored).
 | 2 — Exceptions, collections, generics | custom exception hierarchy, `GenericDao<T,ID>`, `Optional`, `EnumMap`/`TreeMap` analytics |
 | 3 — File I/O, persistence, logging | `CsvIO` character streams, `BackupService` serialization, `AppLogger` (JUL), `AppConfig` properties |
 | 4 — JDBC | SQLite schema, `PreparedStatement` everywhere, transaction in `RevisionService.recordRevision`, DAO pattern |
-| 5 — JavaFX | `CodeRevApp` Stage/Scene, BorderPane/VBox/HBox/GridPane layouts, TableView/ListView/ComboBox/Spinner/DatePicker, event handlers, Alert feedback |
 
 ## Team GSK (3C33)
 

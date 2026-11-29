@@ -4,7 +4,7 @@
 
 | Layer | Package | Responsibility |
 | --- | --- | --- |
-| UI | `coderev.ui`, `coderev.console` | JavaFX tabs/dialogs and a menu-driven console; both call only services |
+| Web | `coderev.web`, `frontend/` | REST API (JDK HttpServer) and the React app; the API calls only services |
 | Service | `coderev.service` | Validation, scheduling, recommendation, analytics; transaction boundaries |
 | DAO | `coderev.dao` | `GenericDao<T,ID>` contract and JDBC implementations; all SQL lives here |
 | Model | `coderev.model` | Serializable POJOs and enums with behaviour |
