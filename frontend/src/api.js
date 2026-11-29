@@ -25,6 +25,7 @@ export const api = {
   revisions: (id) => request(`/api/problems/${id}/revisions`),
   recordRevision: (id, confidence, performance) =>
     request(`/api/problems/${id}/revisions`, json('POST', { confidence, performance })),
+  importCsv: (text) => request('/api/import/csv', { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: text }),
   backup: () => request('/api/backup', { method: 'POST' }),
   topics: () => request('/api/topics'),
 };

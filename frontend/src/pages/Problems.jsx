@@ -45,12 +45,60 @@ function AddModal({ onClose, onSaved }) {
   );
 }
 
+function ImportModal({ onClose, onImported }) {
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  // Refresh the lists only when the dialog closes, so the result stays visible.
+  const close = () => { if (result && result.imported > 0) onImported(); else onClose(); };
+  const upload = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      const r = await api.importCsv(await file.text());
+      setResult(r);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="Import problems from CSV" onClose={close}>
+      <p className="muted">
+        Columns: <code>title, topic, difficulty, confidence</code> are required;
+        <code> date_solved, platform, link, notes</code> are optional. Difficulty is EASY, MEDIUM or HARD,
+        confidence is 1 to 5, date is like 2026-11-30. Due dates, scores and analytics are computed from these.
+      </p>
+      <p><a href="/api/import/template" download>Download sample template</a></p>
+      <input type="file" accept=".csv,text/csv" onChange={(e) => { setFile(e.target.files[0] || null); setResult(null); }} />
+      <ErrorBox message={error} />
+      {result && (
+        <div className="notice">
+          Imported {result.imported} of {result.total} rows{result.rejected > 0 ? `, rejected ${result.rejected}` : ''}.
+          {result.errors.length > 0 && (
+            <ul className="history">
+              {result.errors.map((e) => <li key={e.row}>Row {e.row}{e.title ? ` (${e.title})` : ''}: {e.message}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+      <div className="actions">
+        <button className="ghost" onClick={close}>{result ? 'Close' : 'Cancel'}</button>
+        <button className="primary" disabled={!file || busy} onClick={upload}>{busy ? 'Importing...' : 'Import'}</button>
+      </div>
+    </Modal>
+  );
+}
+
 export default function Problems({ onChange }) {
   const [filters, setFilters] = useState({ q: '', topic: '', difficulty: '' });
   const [reload, setReload] = useState(0);
   const { data, error, loading } = useLoad(() => api.problems(filters), [filters, reload]);
   const topics = useLoad(api.topics, [reload]);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [revising, setRevising] = useState(null);
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState('');
@@ -94,6 +142,7 @@ export default function Problems({ onChange }) {
         <button className="primary" onClick={() => setAdding(true)}>Add problem</button>
         <button disabled={!selected} onClick={() => setRevising(selected)}>Record revision</button>
         <button disabled={!selected} className="danger" onClick={remove}>Delete</button>
+        <button onClick={() => setImporting(true)}>Import CSV</button>
         <a className="btn" href="/api/export/csv" download>Export CSV</a>
         <button onClick={backup}>Backup</button>
       </div>
@@ -141,6 +190,7 @@ export default function Problems({ onChange }) {
       )}
 
       {adding && <AddModal onClose={() => setAdding(false)} onSaved={() => { setAdding(false); done(); }} />}
+      {importing && <ImportModal onClose={() => setImporting(false)} onImported={() => { setImporting(false); done(); }} />}
       {revising && <RevisionModal problem={revising} onClose={() => setRevising(null)}
         onSaved={() => { setRevising(null); setSelected(null); done(); }} />}
     </>

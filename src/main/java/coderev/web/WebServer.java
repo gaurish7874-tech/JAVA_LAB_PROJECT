@@ -17,6 +17,8 @@ import coderev.model.Difficulty;
 import coderev.model.Problem;
 import coderev.model.RevisionRecord;
 import coderev.service.AnalyticsService;
+import coderev.service.CsvImportService;
+import coderev.service.DemoDataSeeder;
 import coderev.service.PriorityScorer;
 import coderev.service.ProblemService;
 import coderev.service.RevisionScheduler;
@@ -49,7 +51,7 @@ import java.util.regex.Pattern;
 /**
  * REST layer over the unchanged CodeRev services. Built on the JDK's own
  * com.sun.net.httpserver, so the backend needs no extra dependency.
- * Run with: java coderev.Main --web [--port 8080]
+ * Run with: mvn compile exec:java [-Dexec.args="--seed --port 8080"]
  * Also serves the built React app from frontend/dist when it exists.
  */
 public class WebServer {
@@ -60,18 +62,27 @@ public class WebServer {
     private final RevisionService revisionService;
     private final AnalyticsService analyticsService;
     private final PriorityScorer scorer;
+    private final CsvImportService importService;
+    private final DemoDataSeeder seeder;
     private final CsvIO csvIO = new CsvIO();
     private final BackupService backupService = new BackupService();
     private final Path staticDir = Paths.get("frontend", "dist");
 
     public static void main(String[] args) throws Exception {
         int port = 8080;
-        for (int i = 0; i < args.length - 1; i++) {
-            if ("--port".equals(args[i])) port = Integer.parseInt(args[i + 1]);
+        boolean seed = false;
+        for (int i = 0; i < args.length; i++) {
+            if ("--port".equals(args[i]) && i + 1 < args.length) port = Integer.parseInt(args[i + 1]);
+            if ("--seed".equals(args[i])) seed = true;
         }
         AppConfig config = AppConfig.load();
         AppLogger.init(config);
         WebServer app = new WebServer(config);
+        if (seed) {
+            int n = app.seeder.seedIfEmpty();
+            System.out.println(n > 0 ? "Seeded " + n + " demo problems."
+                    : "Database already has data; demo seed skipped.");
+        }
         app.start(port);
     }
 
@@ -86,6 +97,8 @@ public class WebServer {
         this.problemService = new ProblemService(problemDao, scheduler);
         this.revisionService = new RevisionService(db, problemDao, revisionDao, scheduler, scorer);
         this.analyticsService = new AnalyticsService(problemDao, revisionDao);
+        this.importService = new CsvImportService(problemService);
+        this.seeder = new DemoDataSeeder(db, problemDao, (JdbcRevisionDao) revisionDao, problemService, scheduler);
     }
 
     void start(int port) throws IOException {
@@ -185,6 +198,26 @@ public class WebServer {
             } finally {
                 Files.deleteIfExists(tmp);
             }
+        } else if ("/api/import/template".equals(path) && "GET".equals(method)) {
+            ex.getResponseHeaders().add("Content-Disposition", "attachment; filename=\"coderev-template.csv\"");
+            send(ex, 200, "text/csv; charset=utf-8", CsvImportService.TEMPLATE.getBytes(StandardCharsets.UTF_8));
+        } else if ("/api/import/csv".equals(path) && "POST".equals(method)) {
+            CsvImportService.ImportReport rep = importService.importCsv(body(ex));
+            List<Object> errors = new ArrayList<>();
+            for (CsvImportService.Rejection r : rep.getRejected()) {
+                Map<String, Object> e = Json.obj();
+                e.put("row", r.getRow());
+                e.put("title", r.getTitle());
+                e.put("message", r.getMessage());
+                errors.add(e);
+            }
+            Map<String, Object> out = Json.obj();
+            out.put("total", rep.getTotal());
+            out.put("imported", rep.getImported().size());
+            out.put("rejected", rep.getRejected().size());
+            out.put("importedTitles", new ArrayList<Object>(rep.getImported()));
+            out.put("errors", errors);
+            sendJson(ex, 200, out);
         } else if ("/api/backup".equals(path) && "POST".equals(method)) {
             String target = "backups/coderev-" + LocalDate.now() + ".ser";
             List<Problem> all = problemService.listAll();

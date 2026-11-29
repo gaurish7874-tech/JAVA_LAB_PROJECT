@@ -1,0 +1,13 @@
+title,topic,difficulty,confidence,date_solved,platform,link,notes
+Reverse Linked List,Linked Lists,EASY,4,2026-11-05,LeetCode,https://leetcode.com/problems/reverse-linked-list/,Iterative three-pointer reversal
+Linked List Cycle,Linked Lists,EASY,3,2026-11-06,LeetCode,https://leetcode.com/problems/linked-list-cycle/,Floyd slow and fast pointers
+Maximum Subarray,Dynamic Programming,MEDIUM,3,2026-11-08,LeetCode,https://leetcode.com/problems/maximum-subarray/,Kadane's algorithm
+Climbing Stairs,Dynamic Programming,EASY,5,2026-11-09,LeetCode,https://leetcode.com/problems/climbing-stairs/,Fibonacci style recurrence
+Binary Search,Binary Search,EASY,4,2026-11-10,LeetCode,https://leetcode.com/problems/binary-search/,Keep lo and hi inclusive
+Search in Rotated Sorted Array,Binary Search,MEDIUM,2,2026-11-12,LeetCode,https://leetcode.com/problems/search-in-rotated-sorted-array/,Decide which half is sorted
+Validate Binary Search Tree,Trees,MEDIUM,2,2026-11-14,LeetCode,https://leetcode.com/problems/validate-binary-search-tree/,Pass min and max bounds down the recursion
+Lowest Common Ancestor of a Binary Tree,Trees,MEDIUM,3,2026-11-16,LeetCode,https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/,Post-order return of found nodes
+Word Ladder,Graphs,HARD,1,2026-11-18,LeetCode,https://leetcode.com/problems/word-ladder/,BFS over one-letter transformations
+Median of Two Sorted Arrays,Binary Search,HARD,1,2026-11-20,LeetCode,https://leetcode.com/problems/median-of-two-sorted-arrays/,Binary search the partition of the smaller array
+Group Anagrams,Hashing,MEDIUM,4,2026-11-22,LeetCode,https://leetcode.com/problems/group-anagrams/,Sorted word as the map key
+Top K Frequent Elements,Heaps,MEDIUM,3,2026-11-24,LeetCode,https://leetcode.com/problems/top-k-frequent-elements/,Count then bucket sort or min-heap

@@ -51,7 +51,34 @@ Open http://localhost:8080. The Java server also serves the built React app.
 cd frontend && npm install && npm run dev   # terminal 2: http://localhost:5173 (proxies /api)
 ```
 
-Optional demo data: `scripts/seed-demo.sh` (with the backend running).
+### Demo data and CSV import
+
+An empty database shows empty pages, so for a presentation load the demo data once:
+
+```bash
+mvn compile exec:java -Dexec.args="--seed"     # or: ./run-web.sh --seed
+```
+
+`--seed` adds 11 LeetCode-style problems (several topics and difficulties, nine revisions with history, a few due today)
+through the normal services, then starts the server. It does nothing if the database already has problems, so it is safe to repeat.
+
+To use your own questions, open **Problems -> Import CSV**, pick a file and import. A ready-made file is in
+`docs/sample-problems.csv`, and the dialog has a "Download sample template" link (`GET /api/import/template`).
+
+| Column | Required | Notes |
+| --- | --- | --- |
+| `title` | yes | problem name |
+| `topic` | yes | e.g. Arrays, Graphs, Dynamic Programming |
+| `difficulty` | yes | EASY, MEDIUM or HARD |
+| `confidence` | yes | 1 to 5 |
+| `date_solved` | no | `yyyy-mm-dd`, not in the future; today if empty |
+| `platform` | no | defaults to LeetCode |
+| `link` | no | problem URL |
+| `notes` | no | approach notes; wrap in quotes if it contains commas |
+
+The header row is required, column order is free. Each row goes through the same validation, duplicate check and
+revision scheduling as a problem added by hand, so due dates, priority scores and analytics all follow from the file.
+Bad rows are rejected with the row number and reason (the header is row 1); the good rows are still imported.
 `run-web.sh` needs `lib/sqlite-jdbc-*.jar` and `lib/slf4j-api-*.jar` when you do not use Maven.
 Use `--port 9000` if 8080 is taken (then set `CODEREV_API=http://localhost:9000` for `npm run dev`).
 
@@ -68,6 +95,8 @@ Use `--port 9000` if 8080 is taken (then set `CODEREV_API=http://localhost:9000`
 | `GET /api/analytics` | per-topic, per-difficulty, per-confidence statistics |
 | `GET /api/topics` | distinct topics |
 | `GET /api/export/csv` | CSV download |
+| `POST /api/import/csv` | import problems from a CSV body (`text/csv`); returns `{total, imported, rejected, importedTitles, errors:[{row,title,message}]}` |
+| `GET /api/import/template` | sample CSV template |
 | `POST /api/backup` | serialized backup written to `backups/` |
 
 Validation errors return 400, unknown ids 404, duplicates 409, each as `{"error": "..."}`.
