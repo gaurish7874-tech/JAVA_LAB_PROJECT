@@ -1,6 +1,6 @@
 # CodeRev — Smart LeetCode Revision System
 
-CodeRev is a desktop application that helps students keep what they solved. You record
+CodeRev helps students keep what they solved. You record
 each solved LeetCode-style problem with its topic, difficulty, confidence and approach
 notes, and CodeRev builds a personalized, explainable revision schedule from difficulty,
 confidence, revision recency, revision frequency and topic-wise weakness.
@@ -26,6 +26,54 @@ Built in Core Java for the Java lab project (team GSK, group 3C33).
 - **Data tools** — CSV export/import and full binary backup/restore via Java
   serialization; activity log written with `java.util.logging`.
 
+## Web version (Java REST backend + React frontend)
+
+The services, DAO layer and SQLite database are unchanged. A new `coderev.web` package
+exposes them as a REST API, and `frontend/` is a React (Vite) app that talks to it.
+The original JavaFX and console interfaces are still in the repo.
+
+**Why this backend:** the JDK's built-in `com.sun.net.httpserver` serves the API, so no
+web framework or extra dependency is needed and the layers stay easy to explain
+(`WebServer` = controller, `ProblemService` / `RevisionService` / `AnalyticsService` = service,
+DAOs = persistence). `Json.java` is a small hand-written JSON reader/writer.
+
+### Run (production style, one server on http://localhost:8080)
+
+```bash
+cd frontend && npm install && npm run build && cd ..   # once
+./run-web.sh            # or: mvn compile exec:java -Dexec.args="--web"
+```
+
+Open http://localhost:8080. The Java server also serves the built React app.
+
+### Run (development, hot reload)
+
+```bash
+./run-web.sh                      # terminal 1: API on :8080
+cd frontend && npm install && npm run dev   # terminal 2: http://localhost:5173 (proxies /api)
+```
+
+Optional demo data: `scripts/seed-demo.sh` (with the backend running).
+`run-web.sh` needs `lib/sqlite-jdbc-*.jar` and `lib/slf4j-api-*.jar` when you do not use Maven.
+Use `--port 9000` if 8080 is taken (then set `CODEREV_API=http://localhost:9000` for `npm run dev`).
+
+### REST API
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/dashboard` | counts, due problems with score and breakdown, top recommendation |
+| `GET /api/problems?q=&topic=&difficulty=&confidence=` | list / filter problems |
+| `POST /api/problems` | add a problem (`title, platform, topic, difficulty, confidence, dateSolved, approachNotes, url`) |
+| `GET /api/problems/{id}` / `DELETE /api/problems/{id}` | read / delete (revisions cascade) |
+| `GET /api/problems/{id}/revisions` | revision history |
+| `POST /api/problems/{id}/revisions` | record a revision (`confidence`, `performance`) |
+| `GET /api/analytics` | per-topic, per-difficulty, per-confidence statistics |
+| `GET /api/topics` | distinct topics |
+| `GET /api/export/csv` | CSV download |
+| `POST /api/backup` | serialized backup written to `backups/` |
+
+Validation errors return 400, unknown ids 404, duplicates 409, each as `{"error": "..."}`.
+
 ## Architecture
 
 Layered design with the DAO / Service / UI separation:
@@ -42,6 +90,7 @@ coderev
 ├── io          AppConfig (properties), CsvIO (character streams), BackupService (serialization)
 ├── util        AppLogger (java.util.logging), Validators
 ├── console     ConsoleApp (menu-driven front end)
+├── web         WebServer (REST API), Json (small JSON reader/writer)
 └── ui          CodeRevApp, ProblemFormDialog (JavaFX front end)
 ```
 

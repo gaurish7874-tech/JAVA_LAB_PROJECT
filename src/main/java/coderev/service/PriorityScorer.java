@@ -50,4 +50,16 @@ public class PriorityScorer {
                 "confidence need %.1f + difficulty %.1f + recency %.1f (%d days) + frequency %.1f (%d revisions) = %.1f",
                 c, d, r, recencyDays, f, p.getRevisionCount(), c + d + r + f);
     }
+
+    /** Score components {confidence, difficulty, recency, frequency, recencyDays}, used by the web API. */
+    public double[] components(Problem p, LocalDate today) {
+        long recencyDays = Math.min(RECENCY_CAP_DAYS,
+                ChronoUnit.DAYS.between(p.getRecencyAnchor(), today));
+        return new double[] {
+                weightConfidence * p.getConfidence().getConfidenceNeed(),
+                weightDifficulty * p.getDifficulty().getWeight(),
+                weightRecency * recencyDays,
+                weightFrequency * p.getRevisionCount(),
+                recencyDays};
+    }
 }

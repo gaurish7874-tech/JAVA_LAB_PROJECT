@@ -16,3 +16,7 @@ exports/
 .classpath
 .project
 .settings/
+
+# Web frontend
+frontend/node_modules/
+frontend/dist/
